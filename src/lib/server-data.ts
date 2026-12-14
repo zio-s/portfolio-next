@@ -13,6 +13,7 @@ import { unstable_cache } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
 import { transformProject } from '@/features/portfolio/api/transform';
 import type { ProjectsResponse } from '@/features/portfolio/types/Project';
+import { calcReadMinutes } from '@/lib/blog';
 import type { Post } from '@/store/types';
 
 const getClient = () => {
@@ -70,6 +71,10 @@ export async function fetchProjectsList(options?: {
  * /blog는 force-dynamic이라 매 요청 이 함수를 거친다 — Supabase 왕복을
  * 요청마다 반복하면 페이지 진입이 수 초씩 걸리므로 데이터 캐시(5분)를 쓴다.
  * 최신 글은 클라이언트 RTK Query가 어차피 다시 가져와 덮어쓴다.
+ *
+ * 본문(content)은 비워서 보낸다. 목록 화면은 본문을 쓰지 않는데(읽기 시간만
+ * 필요해서 readMinutes로 미리 계산), 전체 글 본문이 RSC payload로 HTML에
+ * 실리면 페이지 하나가 ~800KB가 되어 Vercel Fast Origin Transfer를 소진한다.
  */
 export const fetchPublishedPosts = unstable_cache(
   async (): Promise<Post[] | undefined> => {
@@ -86,6 +91,8 @@ export const fetchPublishedPosts = unstable_cache(
 
       return (data || []).map((post: Record<string, unknown>) => ({
         ...post,
+        content: '',
+        readMinutes: calcReadMinutes(post.content as string | undefined),
         is_liked: false,
         createdAt: (post.created_at as string) || (post.createdAt as string),
         updatedAt: (post.updated_at as string) || (post.updatedAt as string),
