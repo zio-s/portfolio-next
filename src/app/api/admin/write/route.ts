@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ADMIN_WRITE_TABLES, type AdminWriteTable } from '@/services/adminWrite';
 
@@ -117,6 +118,16 @@ function withRefreshedCookies(response: NextResponse, refreshed: { accessToken: 
 }
 
 /**
+ * 글이 바뀌면 캐시된 홈·블로그 목록·글 상세를 바로 갱신한다 (ISR 캐시라 그냥 두면 최대 1시간 늦게 반영됨)
+ */
+function revalidatePostPages(table: AdminWriteTable) {
+  if (table !== 'posts') return;
+  revalidatePath('/');
+  revalidatePath('/blog');
+  revalidatePath('/blog/[id]', 'page');
+}
+
+/**
  * POST - { table, method, id?, data? }
  * 응답 형태는 supabaseBaseQuery와 동일: 성공 { data }, 실패 { error: { status, data: { message } } }
  */
@@ -135,17 +146,20 @@ export async function POST(request: NextRequest) {
     if (method === 'INSERT') {
       const { data: result, error } = await supabase.from(table).insert(data!).select().single();
       if (error) return withRefreshedCookies(errorResponse(400, error.message, { hint: error.hint, details: error.details }), refreshed);
+      revalidatePostPages(table);
       return withRefreshedCookies(NextResponse.json({ data: result }), refreshed);
     }
 
     if (method === 'UPDATE') {
       const { data: result, error } = await supabase.from(table).update(data!).eq('id', id!).select().single();
       if (error) return withRefreshedCookies(errorResponse(400, error.message, { hint: error.hint, details: error.details }), refreshed);
+      revalidatePostPages(table);
       return withRefreshedCookies(NextResponse.json({ data: result }), refreshed);
     }
 
     const { error } = await supabase.from(table).delete().eq('id', id!);
     if (error) return withRefreshedCookies(errorResponse(400, error.message, { hint: error.hint, details: error.details }), refreshed);
+    revalidatePostPages(table);
     return withRefreshedCookies(NextResponse.json({ data: null }), refreshed);
   } catch (error) {
     console.error('Admin write error:', error);

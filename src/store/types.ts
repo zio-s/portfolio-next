@@ -43,6 +43,8 @@ export interface Post {
   comments_count?: number;
   // 사용자별 상태
   is_liked?: boolean;
+  /** 서버 목록 응답 전용: 본문을 빼고 보내므로 읽기 시간을 미리 계산해 담는다 */
+  readMinutes?: number;
 }
 
 // Post Comments Types

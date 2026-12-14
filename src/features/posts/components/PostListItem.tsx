@@ -16,7 +16,7 @@ interface PostListItemProps {
 export function PostListItem({ post, isAdmin = false, onDelete }: PostListItemProps) {
   const router = useRouter();
   const cat = deriveCategory(post);
-  const readMin = calcReadMinutes(post.content);
+  const readMin = post.readMinutes ?? calcReadMinutes(post.content);
   const dateRaw = post.publishedAt || post.published_at || post.createdAt || post.created_at;
   const isNew = isNewPost(dateRaw);
 

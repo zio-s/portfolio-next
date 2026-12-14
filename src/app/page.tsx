@@ -16,5 +16,6 @@ export default async function Home() {
     fetchPublishedPosts(),
   ]);
 
-  return <HomePage initialProjects={initialProjects} initialPosts={initialPosts} />;
+  // 홈은 최근 글 3개만 보여주므로 3개만 내려 HTML payload를 줄인다 (HomePage도 slice(0, 3))
+  return <HomePage initialProjects={initialProjects} initialPosts={initialPosts?.slice(0, 3)} />;
 }
