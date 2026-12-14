@@ -36,6 +36,16 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+// 글 상세는 첫 요청 때 렌더링해 CDN에 1시간 캐시한다(ISR).
+// 매 요청 렌더링하면 크롤러가 긁을 때마다 함수 응답이 나가 Fast Origin Transfer를 쓴다.
+// 관리자 화면에서 글을 고치면 /api/admin/write가 revalidatePath로 바로 갱신한다.
+export const revalidate = 3600;
+
+// 빌드 때는 아무 글도 미리 만들지 않고(빈 배열), 요청이 온 글만 만들어 캐시한다.
+export function generateStaticParams() {
+  return [];
+}
+
 /**
  * 서버 사이드 메타데이터 생성 - 구글봇이 <head>에서 title/description/OG 읽음
  */
